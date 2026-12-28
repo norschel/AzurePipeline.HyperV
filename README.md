@@ -7,20 +7,26 @@ The task connects to the Hyper-V server in one of two modes:
 - **SSH mode**: runs on Windows, Linux and macOS agents. The core script is copied to the Hyper-V server via SSH and executed there with Windows PowerShell, so the server needs an OpenSSH server and the Hyper-V cmdlets.
 
 # Getting Started
-The task is a Node 20 task (`index.ts`) that executes the PowerShell core script `HyperVServer.ps1` either locally or via SSH. The script uses Windows PowerShell as well as the Windows PowerShell cmdlets for Hyper-V.
+The task uses the Node 24 runner on Azure Pipelines agents 4.265.1 and later. Older agents with the Node 20 runner can use the same bundle through `Node20_1`.
+
+The [task entry point](src/HyperVServer/index.ts) maps the existing `CreateSnapshot`, `RestoreSnapshot` and `RemoveSnapshot` actions to the corresponding checkpoint commands. Both connection modes use the same parameters. Keep [HyperVServer.ps1](src/HyperVServer/HyperVServer/HyperVServer.ps1) in sync with the [upstream core](https://github.com/norschel/GitHubActions.HyperV/blob/21ad846dc69dd897525b82da86b0a181ca741aef/ps/HyperVServer.ps1) and retain the Azure Pipelines implementation of `Logging.ps1`.
+
+Use exact, distinct VM names. Startup checks support a healthy heartbeat, a fixed wait after all VMs are running, or `None`. See the [task configuration](src/HyperVServer/Readme.md#configuration) for timeouts and legacy module selection.
 The requirements and installation of the Hyper-V cmdlets are described in the readme of the extension (more information can be found at [Task Store Readme](src/HyperVServer/Readme.md)).
 
 Information about Microsoft Windows Hyper-V Powershell cmdlets can be found at [Hyper-V Commandlets](https://docs.microsoft.com/en-us/virtualization/hyper-v-on-windows/quick-start/try-hyper-v-powershell).
 
 # Build and Test
-Build the task from `src/HyperVServer`:
+Use Node.js 24 and PowerShell 7 from `src/HyperVServer`.
 
 ```sh
-npm install
-npm run build   # tsc, then ncc bundles index.js into HyperVServer/index.js
+npm ci --ignore-scripts
+npm test
 ```
 
-Packaging and publishing is done by the [Azure Pipelines definition](build/azure-pipelines.yml) with the `azdo-marketplace@6` task. Information on packaging and publishing Azure DevOps extensions can be found at [Publish extensions](https://learn.microsoft.com/en-us/azure/devops/extend/publish/overview).
+`npm test` runs `npm run build` and the Node tests. Commit the generated `HyperVServer/index.js` and `HyperVServer/licenses.txt` together with the source. The build excludes optional native SSH modules so the same bundle runs on all supported agent platforms.
+
+The [Azure Pipelines definition](build/azure-pipelines.yml) rebuilds and tests each variant before packaging it with `azdo-marketplace@6`. The Dev build also runs the Pester suite. See [Publish extensions](https://learn.microsoft.com/en-us/azure/devops/extend/publish/overview) for packaging and publishing details.
 
 The pipeline builds three VSIX variants with the same version:
 
@@ -72,7 +78,7 @@ Only after successful production validation, the pipeline also updates the annot
 
 ## Testing
 
-The task is primarily tested manually because different Hyper-V hypervisor/host os versions and the appropriate Hyper-V cmdlets are required. Especially in older versions Hyper-V commandlets are not always backward-compatible (Pre - Windows 10).
+With Pester 5.7.1 installed, run `Invoke-Pester -Path ./src/HyperVServer/tests` from the repository root. The tests use simulated Hyper-V cmdlets. Verify remoting, SSH and cmdlet compatibility on real Windows hosts before release, particularly for older Hyper-V versions.
 
 # Build and Release Status
 <ToDo Status Badge>

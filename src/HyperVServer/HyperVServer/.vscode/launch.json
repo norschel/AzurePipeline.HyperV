@@ -8,12 +8,12 @@
         "script": "${file}",
         "args": [
             "-action",
-            "'Create snapshot'",
+            "'CreateCheckpoint'",
             "-VMName",
             "'Win7SP1,ALMVM'",
             "-Computername",
             "nbk080",
-            "-SnapshotName",
+            "-CheckpointName",
             "Debug"
         ],
         "cwd": "${file}"
@@ -25,12 +25,12 @@
         "script": "${file}",
         "args": [
             "-action",
-            "'Restore snapshot'",
+            "'RestoreCheckpoint'",
             "-VMName",
             "'Win7SP1,ALMVM'",
             "-Computername",
             "nbk080",
-            "-SnapshotName",
+            "-CheckpointName",
             "Debug"
         ],
         "cwd": "${file}"
@@ -42,12 +42,12 @@
         "script": "${file}",
         "args": [
             "-action",
-            "'Remove snapshot'",
+            "'RemoveCheckpoint'",
             "-VMName",
             "'Win7SP1,ALMVM'",
             "-Computername",
             "nbk080",
-            "-SnapshotName",
+            "-CheckpointName",
             "Debug"
         ],
         "cwd": "${file}"
@@ -59,7 +59,7 @@
         "script": "${file}",
         "args": [
             "-action",
-            "'Stop'",
+            "'ShutdownVM'",
             "-VMName",
             "'Win7SP1,ALMVM'",
             "-Computername",
@@ -74,7 +74,7 @@
         "script": "${file}",
         "args": [
             "-action",
-            "'Start'",
+            "'StartVM'",
             "-VMName",
             "'Win7SP1,ALMVM'",
             "-Computername",

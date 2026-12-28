@@ -8,10 +8,10 @@ Azure DevOps extension (publisher `Orschel`) providing the `HyperVServer` pipeli
   - PowerShell remoting (default, Windows agents only): spawns `HyperVServer.ps1` locally.
   - SSH mode (`SSHMode = true`, any OS): uses [PowerShellSshClient.ts](../src/HyperVServer/PowerShellSshClient.ts) (`ssh2`) to run the script on the Hyper-V host.
 - [src/HyperVServer/HyperVServer/](../src/HyperVServer/HyperVServer/) – the packaged task folder:
-  - `task.json` – task manifest (inputs, `Node20_1` execution, `index.js` target).
+  - `task.json` – task manifest (inputs, `Node24` with `Node20_1` fallback, `index.js` target).
   - `HyperVServer.ps1` – core Hyper-V logic using Hyper-V cmdlets (`Get-VM`, `Start-VM`, `Checkpoint-VM`, ...).
   - `Logging.ps1` – logging helpers (`write-LogSectionStart`, `write-LogInfo`, ...); use these instead of raw `Write-Host`.
-  - `index.js`, `exec-child.js`, `build/`, `lib/` – **generated** ncc bundle output and native binaries. Do not edit by hand.
+  - `index.js`, `licenses.txt` – **generated** ncc bundle and dependency licenses. Do not edit by hand.
 - [src/HyperVServer/vss-extension.json](../src/HyperVServer/vss-extension.json) – extension manifest.
 - [build/azure-pipelines.yml](../build/azure-pipelines.yml) – CI/CD pipeline (authoritative over README when they differ).
 - [build/CommunityAnalyzerRules/](../build/CommunityAnalyzerRules/) – custom PSScriptAnalyzer rules.
@@ -19,15 +19,15 @@ Azure DevOps extension (publisher `Orschel`) providing the `HyperVServer` pipeli
 ## Build
 From `src/HyperVServer`:
 ```sh
-npm install
-npm run build   # tsc, then ncc bundles index.js into HyperVServer/index.js
+npm ci --ignore-scripts
+npm test   # Build with Node 24 and run the Node tests
 ```
-There are no automated tests; the task is tested manually against real Hyper-V hosts (cmdlet behavior differs between Windows/Hyper-V versions).
+Run `Invoke-Pester -Path ./tests` with Pester 5.7.1 for mocked Hyper-V tests. Verify cmdlet behavior on real Hyper-V hosts as well.
 
 ## Conventions
 - Edit `.ts` sources, never the compiled/bundled `.js` files.
 - Task inputs: when adding/renaming an input, update `task.json`, `index.ts` (both the PowerShell argument builder and the SSH path), and the `param()` block in `HyperVServer.ps1` together. Keep backward-compatible input aliases (e.g. `Action`/`Command`, `Computername`/`Hostname`, `SnapshotName`/`CheckpointName`).
-- Optional script arguments are only passed when non-empty (`addOptionalScriptArgument`).
+- Both modes use `scriptParameters` to map snapshot actions to checkpoint commands and omit empty optional arguments.
 - `HyperVServer.ps1` must stay compatible with Windows PowerShell 5.1 and PowerShell 7; avoid PS7-only syntax.
 - Non-zero exit codes from the PowerShell process must fail the task.
 - Never log secrets (SSH passwords/private keys); use task-lib secret handling.

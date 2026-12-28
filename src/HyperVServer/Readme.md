@@ -4,7 +4,7 @@ Remote control a virtual machine on a (remote) Hyper-V Server. The Azure Pipelin
 
 ## Requirements
 
-The task supports two connection modes (no SCVMM needed in either):
+Use Azure Pipelines agent 4.265.1 or later for the Node 24 runner. Older agents with Node 20 can use the fallback handler. Both connection modes work without SCVMM.
 
 **PowerShell remoting (default)**
 
@@ -23,11 +23,17 @@ and [Hyper-V Module](https://technet.microsoft.com/itpro/powershell/windows/hype
 
 ## Configuration
 
-* Add VM name(s) and the host name to start or stop a VM
-* Additionally a snapshot name required to create, restore or delete snapshots
+* Set `Computername` and provide one or more exact, comma-separated names in `VMName`. Empty names, duplicates and wildcards are rejected.
+* Use `SnapshotName` for `CreateSnapshot`, `RestoreSnapshot` and `RemoveSnapshot`. The task checks the exact checkpoint name on all target VMs before changing any checkpoints.
+* For `StartVM`, choose `HeartBeatApplicationsHealthy` (default), `WaitingTime` or `None` in `StartVMStatusCheckType`. The default requires a healthy application heartbeat on every VM. `None` skips startup verification.
+  * `StartVMAppHealthyHeartbeatTimeout` sets the timeout for a healthy heartbeat or the running state. The default is 300 seconds. A timeout fails the task.
+  * `WaitingTime` waits until every VM is running, then waits another `StartVMWaitTimeBasedCheckInterval` seconds (default 300). Set it to 0 to skip the extra delay. `StartVMWaitingNumberOfStatusNotifications` limits progress messages during that delay (default 30).
+* `ShutdownVM` requests a shutdown and forces power off for VMs still pending after five minutes. `TurnOffVM` forces power off immediately. Unsaved data can be lost.
+* Optionally set `HyperVPsModuleVersion` to an installed Hyper-V module version.
 * Enable SSH mode and provide SSH credentials when running the task from a non-Windows build agent or when PowerShell remoting is unavailable:
   * SSH Hostname (optional, defaults to the host name) and SSH Port (default 22)
-  * SSH Username plus either SSH Password or SSH Private Key (the private key takes precedence)
+  * SSH Username plus either SSH Password or SSH Private Key (the private key takes precedence). Supply both kinds of credentials through [secret variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/secrets).
+  * `SSHTimeout` covers connection, upload, execution and cleanup (default 1800 seconds). Increase it for long-running operations.
 
 ## Changelog
 
@@ -43,6 +49,7 @@ and [Hyper-V Module](https://technet.microsoft.com/itpro/powershell/windows/hype
 * Changes since 8.0.0: Removed support for old TFS legacy versions, in the future only support for AzD pipelines (2020+) is provided, taking over the maintenance from AIT
 * Changes since 8.0.31: Fixed SDK copied to wrong location
 * Changes since 9.0.0: Migrate GH action core script (incl. AzP logging lib) to Az Pipelines task, add SSH support from GH Action action, cross platform support
+* Changes since 9.1.0 include Node 24 support, stricter VM and checkpoint validation, bounded startup checks and separate temporary folders for parallel SSH runs. Existing snapshot action names still work.
 
 ## Known limitions
 

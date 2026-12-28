@@ -51,7 +51,7 @@ and [Hyper-V Module](https://technet.microsoft.com/itpro/powershell/windows/hype
 * Changes since 9.0.0: Migrate GH action core script (incl. AzP logging lib) to Az Pipelines task, add SSH support from GH Action action, cross platform support
 * Changes since 9.1.0 include Node 24 support, stricter VM and checkpoint validation, bounded startup checks and separate temporary folders for parallel SSH runs. Existing snapshot action names still work.
 
-## Known limitions
+## Known limitations
 
 
 ## Additional Links

@@ -57,31 +57,22 @@ stages:
           TaskFriendlyNameSuffix: ''
           TaskID: ''
 
-    steps:      
-      - powershell: |
-          # Azure DevOps task module needs to be located in ps_modules\VstsTaskSdk relative to the task script
-          write-host "Create PS-Modules folder"
-          $scriptFolder = "$(Build.SourcesDirectory)\src\HyperVServer\HyperVServer"
-          $psModulesFolder = "$scriptFolder\ps_modules"
-          mkdir $psModulesFolder
-          write-host "Save VstsTaskSdk module into ps_modules folder"
-          Save-Module -Name VstsTaskSdk -Path $psModulesFolder
-          write-host "Copy VstsTaskSdk module into ps_modules\VstsTaskSdk folder"
-          $sdk = Get-ChildItem -Path $psModulesFolder -Recurse -Filter VstsTaskSdk.psm1
-          write-host "Found module:"
-          $sdk
+    steps:
+      - task: UseNode@1
+        inputs:
+          version: '24.x'
+        displayName: 'Use Node.js 24'
 
-          $from =$sdk.Directory.FullName
-          $to = "$psModulesFolder\VstsTaskSdk"
+      - pwsh: npm ci --ignore-scripts && npm test
+        workingDirectory: '$(Build.SourcesDirectory)/src/HyperVServer'
+        displayName: 'Build and test the Hyper-V task'
 
-          write-host "Copy module from $from to $to :"
-          Get-ChildItem -Path $from | % {
-            Copy-Item $_.fullname $to -Recurse -Force -verbose
-          }
-          ls $to
-
-          Remove-Item -Path $from -Recurse -Force
-        displayName: 'Add VstsTaskSdk PowerShell SDK'
+      - pwsh: |
+          Save-Module -Name Pester -RequiredVersion 5.7.1 -Path $env:AGENT_TEMPDIRECTORY -Force
+          Import-Module (Join-Path $env:AGENT_TEMPDIRECTORY 'Pester/5.7.1/Pester.psd1')
+          Invoke-Pester -Path ./src/HyperVServer/tests -CI
+        displayName: 'Test Hyper-V PowerShell commands'
+        condition: and(succeeded(), eq(variables['ExtensionID'], 'hyperv-dev'))
 
       - powershell: |
           $taskPath = "$(Build.SourcesDirectory)\src\HyperVServer\HyperVServer\task.json"

@@ -37,7 +37,7 @@
       "label": "VM Name",
       "required": true,
       "defaultValue": "",
-      "helpMarkDown": "The VM name(s) on that the action should be performed. Multiple VM names are seperated by comma. e.g. Win7,Win8"
+      "helpMarkDown": "Enter exact VM names separated by commas. Empty names, duplicates and wildcards are not allowed."
     },
     {
       "name": "Computername",
@@ -74,6 +74,15 @@
       "helpMarkDown": "The TCP port of the SSH service on the Hyper-V host."
     },
     {
+      "name": "SSHTimeout",
+      "type": "int",
+      "label": "SSH timeout (seconds)",
+      "required": false,
+      "defaultValue": "1800",
+      "visibleRule": "SSHMode = true",
+      "helpMarkDown": "Maximum time for connection, upload, execution and cleanup combined. Allow enough time for startup or shutdown checks."
+    },
+    {
       "name": "SSHUsername",
       "type": "string",
       "label": "SSH Username",
@@ -88,9 +97,8 @@
       "label": "SSH Password",
       "required": false,
       "defaultValue": "",
-      "isConfidential": true,
       "visibleRule": "SSHMode = true",
-      "helpMarkDown": "Password for SSH authentication. Leave empty when using a private key."
+      "helpMarkDown": "Reference a secret pipeline variable for the SSH password. Leave empty when using a private key."
     },
     {
       "name": "SSHPrivateKey",
@@ -98,9 +106,8 @@
       "label": "SSH Private Key",
       "required": false,
       "defaultValue": "",
-      "isConfidential": true,
       "visibleRule": "SSHMode = true",
-      "helpMarkDown": "Optional private key for SSH authentication. When provided, the password is ignored."
+      "helpMarkDown": "Reference a secret pipeline variable for the SSH private key. When provided, the password is ignored."
     },
     {
       "name": "SnapshotName",
@@ -108,7 +115,7 @@
       "label": "Snapshot Name",
       "defaultValue": "",
       "required": true,
-      "helpMarkDown": "The snapshot name of the VM(s) under the action should be performed.",
+      "helpMarkDown": "Exact checkpoint name for all selected VMs. Wildcards are not allowed.",
       "visibleRule": "Action = CreateSnapshot || Action = RestoreSnapshot || Action = RemoveSnapshot"
     },
     {
@@ -121,32 +128,57 @@
       "visibleRule": "Action = StartVM",
       "options": {
         "HeartBeatApplicationsHealthy": "ApplicationsHealthy (Heartbeat)",
-        "WaitingTime": "Waiting time"
+        "WaitingTime": "Waiting time",
+        "None": "Skip startup checks"
       }
     },
     {
       "name": "StartVMWaitTimeBasedCheckInterval",
-      "type": "integer",
+      "type": "int",
       "label": "Waiting Interval",
       "defaultValue": "300",
       "required": false,
-      "helpMarkDown": "The waiting period until it is assumed that the VM has been started correctly. The interval is specified in seconds. 0 or no value means a default value of 5 minutes.",
-      "visibleRule": "StartVMStatusCheckType = WaitingTime"
+      "helpMarkDown": "Seconds to wait after all VMs are running. Set to 0 to skip the additional delay.",
+      "visibleRule": "Action = StartVM && StartVMStatusCheckType = WaitingTime"
+    },
+    {
+      "name": "StartVMWaitingNumberOfStatusNotifications",
+      "aliases": ["HyperV_StartVMWaitingNumberOfStatusNotifications"],
+      "type": "int",
+      "label": "Maximum startup progress messages",
+      "defaultValue": "30",
+      "required": false,
+      "helpMarkDown": "Maximum number of messages during the fixed wait. 0 uses the default of 30.",
+      "visibleRule": "Action = StartVM && StartVMStatusCheckType = WaitingTime"
+    },
+    {
+      "name": "StartVMAppHealthyHeartbeatTimeout",
+      "aliases": ["HyperV_StartVMAppHealthyHeartbeatTimeout"],
+      "type": "int",
+      "label": "Startup timeout (seconds)",
+      "defaultValue": "300",
+      "required": false,
+      "helpMarkDown": "Time to reach a healthy heartbeat or the running state before the fixed wait. 0 uses the default of 300 seconds.",
+      "visibleRule": "Action = StartVM && StartVMStatusCheckType != None"
+    },
+    {
+      "name": "HyperVPsModuleVersion",
+      "aliases": ["HyperV_PsModuleVersion"],
+      "type": "string",
+      "label": "Hyper-V PowerShell module version",
+      "defaultValue": "",
+      "required": false,
+      "helpMarkDown": "Leave empty to use the system default or specify an installed version, for example 1.1."
     }
   ],
   "execution": {
+    "Node24": {
+      "target": "index.js",
+      "argumentFormat": ""
+    },
     "Node20_1": {
       "target": "index.js",
       "argumentFormat": ""
     }
-  },
-  "targets": [
-        {
-            "id": "Microsoft.VisualStudio.Services.Cloud"
-        },
-        {
-            "id": "Microsoft.TeamFoundation.Server",
-            "version": "[18.0,)"
-        }
-    ]
+  }
 }
